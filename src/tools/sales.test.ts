@@ -60,7 +60,7 @@ describe("createSaleHandler", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await createSaleHandler("tok", {
-      customerName: "Cliente Avulso",
+      customerId: "c1",
       items: [{ itemId: "i1", productName: "Bolo", quantity: 2, unitPriceCents: 1500 }],
     });
 
@@ -74,7 +74,7 @@ describe("createSaleHandler", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await createSaleHandler("tok", {
-      customerName: "Cliente Avulso",
+      customerId: "c1",
       soldAt: "2026-09-01T00:00:00Z",
       forecastDate: "2026-09-15T10:30:00",
       status: "PENDING",
@@ -116,6 +116,7 @@ describe("parcelamento", () => {
     );
 
     await createSaleHandler("tok", {
+      customerId: "c1",
       installments: 3,
       forecastPreset: "CUSTOM",
       forecastDate: "2026-10-20T00:00:00.000Z",
@@ -151,6 +152,18 @@ async function connectSalesTools(): Promise<Client> {
 }
 
 describe("schemas das tools de parcelamento", () => {
+  it("create_sale exige cliente cadastrado antes de chamar a API", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const client = await connectSalesTools();
+    await expect(client.callTool({
+      name: "create_sale",
+      arguments: { items: [{ itemId: "i1", productName: "Bolo", quantity: 1, unitPriceCents: 500 }] },
+    })).resolves.toMatchObject({ isError: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+    await client.close();
+  });
+
   it("create_sale aceita installments 3 com forecastPreset CUSTOM e repassa ao API", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ sale: { id: "s1" } }), { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -159,6 +172,7 @@ describe("schemas das tools de parcelamento", () => {
     const result = await client.callTool({
       name: "create_sale",
       arguments: {
+        customerId: "c1",
         installments: 3,
         forecastPreset: "CUSTOM",
         forecastDate: "2026-10-20",
@@ -180,6 +194,7 @@ describe("schemas das tools de parcelamento", () => {
       client.callTool({
         name: "create_sale",
         arguments: {
+          customerId: "c1",
           installments,
           items: [{ itemId: "i1", productName: "Bolo", quantity: 1, unitPriceCents: 10000 }],
         },
@@ -198,6 +213,7 @@ describe("schemas das tools de parcelamento", () => {
       client.callTool({
         name: "create_sale",
         arguments: {
+          customerId: "c1",
           installments: 2,
           forecastPreset: "BOGUS",
           items: [{ itemId: "i1", productName: "Bolo", quantity: 1, unitPriceCents: 10000 }],

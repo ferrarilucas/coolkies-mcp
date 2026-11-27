@@ -39,8 +39,7 @@ export async function listSalesHandler(token: string, args: ListSalesArgs): Prom
 }
 
 export type CreateSaleArgs = {
-  customerId?: string;
-  customerName?: string;
+  customerId: string;
   soldAt?: string;
   notes?: string;
   status?: "PAID" | "PENDING";
@@ -114,10 +113,9 @@ export function registerSalesTools(server: McpServer): void {
     "create_sale",
     {
       title: "Registrar venda",
-      description: "Registra uma venda com um ou mais itens já inclusos.",
+      description: "Registra uma venda para um cliente cadastrado. Use list_customers se precisar localizar o cadastro.",
       inputSchema: {
-        customerId: z.string().optional(),
-        customerName: z.string().optional(),
+        customerId: z.string().trim().min(1).describe("ID do cadastro do cliente no workspace ativo"),
         soldAt: z.string().optional().describe("Data da venda no formato YYYY-MM-DD, padrão agora"),
         notes: z.string().optional(),
         status: z.enum(["PAID", "PENDING"]).optional().describe("Padrão PAID"),

@@ -42,7 +42,7 @@ Todas as tools operam sobre o **workspace ativo** do usuário — nenhuma pede `
 | `list_customers` | Busca clientes por nome, telefone ou e-mail |
 | `create_customer` | Cria um cliente novo |
 | `list_sales` | Lista vendas com os mesmos filtros da tela de vendas (status, período, cliente, vencidas...) e devolve um resumo — ideal para perguntar "quanto o cliente X me deve" |
-| `create_sale` | Registra uma venda com um ou mais itens |
+| `create_sale` | Registra uma venda com um ou mais itens e exige o ID do cliente cadastrado |
 | `mark_sales_as_paid` | Marca uma venda, uma lista de vendas ou todas as pendentes de um cliente como pagas |
 
 ## Desenvolvimento local
