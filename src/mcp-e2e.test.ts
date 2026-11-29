@@ -24,6 +24,7 @@ afterAll(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("/mcp end-to-end", () => {
@@ -54,6 +55,39 @@ describe("/mcp end-to-end", () => {
     });
 
     await client.close();
+  });
+
+  it("encaminha a venda sem registrar cliente e notas nos logs", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const customerId = "cliente-privado-teste";
+    const notes = "nota-privada-teste";
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url === "http://coolkies.test/api/v1/sales") {
+        expect(JSON.parse(String(init?.body))).toMatchObject({ customerId, notes });
+        return Response.json({ sale: { id: "s1" } }, { status: 201 });
+      }
+      return realFetch(input, init);
+    });
+
+    const client = new Client({ name: "test-client", version: "1.0.0" });
+    const transport = new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
+      requestInit: { headers: { Authorization: "Bearer test-token" } },
+    });
+    await client.connect(transport);
+    try {
+      const result = await client.callTool({
+        name: "create_sale",
+        arguments: { customerId, notes, items: [{ itemId: "i1", productName: "Bolo", quantity: 1, unitPriceCents: 500 }] },
+      });
+      expect(result.isError).toBeFalsy();
+      const entries = log.mock.calls.flat().join("\n");
+      expect(entries).toContain("POST /mcp");
+      expect(entries).not.toContain(customerId);
+      expect(entries).not.toContain(notes);
+    } finally {
+      await client.close();
+    }
   });
 
   it("recusa a conexão quando não há Authorization", async () => {
